@@ -14,6 +14,7 @@ const char* computeSrc = R"(
 layout (local_size_x = 8, local_size_y = 8) in;
 layout (rgba8, binding = 0) uniform image2D img;
 uniform float t;
+float nueron(vec3 w, float b, vec3 x) { return max(0.0, dot(w,x) + b); }
 void main() {
     ivec2 p = ivec2(gl_GlobalInvocationID.xy);
     vec2 uv = vec2(p) / vec2(800.0, 600.0);
@@ -30,7 +31,13 @@ void main() {
 
     for (int i = 0; i < 80; i++) {
         vec3 pt = rayDir * (1.0 + float(i) * stepSize); // where am i on the ray?
-        float den1 = max(0.0, 1.0 - length(pt - center)) * (2.0 + 2.0 * sin(t)) ; 
+        //float den1 = max(0.0, 1.0 - length(pt - center)) * (2.0 + 2.0 * sin(t)) ; 
+        vec3 q = pt - center;
+        float h = nueron(vec3(1,0,0), 0.0, q) + nueron(vec3(-1,0,0), 0.0, q)
+                + nueron(vec3(4,1,2), 0.0, q) + nueron(vec3(0,-1,0), 0.0, q)
+                + nueron(vec3(0,0,1), 0.0, q) + nueron(vec3(0,0,-1), 0.0, q);
+        float den1 = max(0.0, 1.0 - h) * 3.0;
+
         float den2 = max(0.0, 1.0 - length(pt - center2)) * (8.0 + 8.0 * sin(t)) ; 
         float density = den1 + den2 ; 
         vec3 orange  = vec3(1.0, 0.5, 0.2);
