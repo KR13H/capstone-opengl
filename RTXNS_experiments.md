@@ -27,3 +27,10 @@ File changed: `RTXNS/samples/SimpleTraining/NetworkConfig.h`
 - Learning rate controls step size: too small is slow, too big diverges.
 - Depth (layers) mattered more than width (neurons) for detail.
 - The network approximates the image as a function, which can cause artifacts at sharp edges.
+
+## 3. Loss function (line 120 of SimpleTraining_Training.slang)
+
+| Loss | Gradient | Result |
+|---|---|---|
+| L2 (default) | 2 × error | Fast: cartoon-like logo early, then sharp |
+| L1 | sign(error) | Much slower at first; after ~80 s just as accurate |
