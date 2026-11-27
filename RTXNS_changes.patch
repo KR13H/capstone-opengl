@@ -1,0 +1,33 @@
+diff --git a/samples/SimpleTraining/NetworkConfig.h b/samples/SimpleTraining/NetworkConfig.h
+index 136d45a..5745008 100644
+--- a/samples/SimpleTraining/NetworkConfig.h
++++ b/samples/SimpleTraining/NetworkConfig.h
+@@ -23,6 +23,8 @@
+ #define FLAT_LEARNING_STEPS 200000
+ #define DECAY_LEARNING_STEPS 200000
+ 
++#define USE_L1_LOSS 0 // 1 = L1 loss, 0 = L2 loss (default)
++
+ #define NUM_TRANSITIONS (NUM_HIDDEN_LAYERS + 1)
+ #define NUM_TRANSITIONS_ALIGN4 ((NUM_TRANSITIONS + 3) / 4)
+ #define LOSS_SCALE 1024.0
+diff --git a/samples/SimpleTraining/SimpleTraining_Training.slang b/samples/SimpleTraining/SimpleTraining_Training.slang
+index b074931..251f28b 100644
+--- a/samples/SimpleTraining/SimpleTraining_Training.slang
++++ b/samples/SimpleTraining/SimpleTraining_Training.slang
+@@ -117,7 +117,14 @@ void training_cs(uint3 dispatchThreadID : SV_DispatchThreadID)
+     // Compute the L2 loss gradient
+     // L2Loss = (a-b)^2
+     // L2Loss Derivative = 2(a-b)
+-    float3 lossGradient = 2.0 * (predictedRGB - actualRGB);
++    
++    //float3 lossGradient = 2.0 * (predictedRGB - actualRGB);
++    // changes made here by Krish
++    #if USE_L1_LOSS
++        float3 lossGradient = sign(predictedRGB - actualRGB); // L1 -> equal push for every error
++    #else
++        float3 lossGradient = 2.0 * (predictedRGB - actualRGB); //. L2 -> bigger push for bigger errors
++    #endif
+    
+     // Scale by batch size 
+     lossGradient /= (batchSize.x * batchSize.y);

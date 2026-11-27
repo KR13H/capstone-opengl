@@ -1,7 +1,6 @@
-# RTXNS experiments: SimpleTraining (NVIDIA logo)
+#  SimpleTraining (NVIDIA logo)
 
-Run on CSIL, NVIDIA RTX 2000 Ada, Vulkan + cooperative vectors.
-File changed: `RTXNS/samples/SimpleTraining/NetworkConfig.h`
+NVIDIA RTX 2000 Ada ,  Vulkan + cooperative vectors.
 
 ## 1. Learning rate (network: 64 neurons x 4 layers)
 
