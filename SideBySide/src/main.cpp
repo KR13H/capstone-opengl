@@ -40,34 +40,56 @@ const char* computeSrc = R"(
 layout (local_size_x = 8, local_size_y = 8) in;
 layout (rgba8, binding = 0) uniform image2D img;
 uniform float t;
+uniform mat4 model;
 void main() {
     ivec2 p = ivec2(gl_GlobalInvocationID.xy);
     vec2 uv = vec2(p) / vec2(400.0, 600.0);
     vec2 ndc = uv * 2.0 - 1.0;                       // 0..1  →  -1..1  (center = 0)
     ndc.x *= 400.0 / 600.0;                          // aspect ratio, like in perspective()
-    vec3 rayDir = normalize(vec3(ndc, -1.0));        // camera looks down -z
+    // replaced the fragemnt shader to have the cubes in raytracing as well
+    ndc *= tan(radians(22.5));                 // match the raster camera's 45° field of view
+    vec3 rayOrigin = vec3(0.0, 0.0, 3.0);      // same camera position as lookAt(0,0,3)
+    vec3 rayDir = normalize(vec3(ndc, -1.0));
 
-    vec3 center = vec3(0.0, 0.0, -3.0);
-    float radius = 1.0;
-    vec3 oc = -center;
-    float b = dot(oc, rayDir);
-    float c = dot(oc, oc) - radius * radius;
-    float h = b * b - c;
+    // Move the ray INTO the cube's own space (undo the cube's rotation)
+    mat4 invModel = inverse(model);
+    vec3 ro = (invModel * vec4(rayOrigin, 1.0)).xyz;   // a point: w = 1
+    vec3 rd = (invModel * vec4(rayDir, 0.0)).xyz;      // a direction: w = 0
+
+    // Slab test: where does the ray enter and leave the box from -0.5 to 0.5?
+    vec3 t0 = (vec3(-0.5) - ro) / rd;
+    vec3 t1 = (vec3( 0.5) - ro) / rd;
+    vec3 tmin = min(t0, t1);
+    vec3 tmax = max(t0, t1);
+    float tNear = max(max(tmin.x, tmin.y), tmin.z);   // last wall the ray enters through
+    float tFar  = min(min(tmax.x, tmax.y), tmax.z);   // first wall it leaves through
 
     vec4 color;
-    if(h >= 0.0) {
-    float dist = -b - sqrt(h); // how far along the ray the hit is
-    vec3 hitPoint = dist * rayDir; // exact 3d point on the ball
-    vec3 normal = normalize(hitPoint - center); // direction staright out of surface
-    //color = vec4(1.0, 0.5, 0.2, 1.0); // orange color
-    //color = vec4(normal * 0.5 + 0.5, 1.0);
-    //vec3 lightDir = normalize(vec3(1.0, 1.0, 1.0));
-    vec3 lightDir = normalize(vec3(cos(t), 1.0, sin(t)));
-    float diffuse = max(dot(normal, lightDir),0.0);
-    color = vec4(diffuse * vec3(1.0, 0.5, 0.2) , 1.0);
+    if (tNear <= tFar && tFar > 0.0) {
+        vec3 hitPoint = ro + rd * tNear;            // hit point in the cube's own space
+        vec3 a = abs(hitPoint);
+
+        // 1. Which face? Its normal points straight out of that face
+        vec3 nLocal;
+        if (a.x > a.y && a.x > a.z)  nLocal = vec3(sign(hitPoint.x), 0.0, 0.0);
+        else if (a.y > a.z)          nLocal = vec3(0.0, sign(hitPoint.y), 0.0);
+        else                         nLocal = vec3(0.0, 0.0, sign(hitPoint.z));
+
+        // 2. Rotate the normal with the cube so it points the right way in the world
+        vec3 normal = normalize(mat3(model) * nLocal);
+
+        // 3. A point light circling the cube
+        vec3 hitWorld = rayOrigin + rayDir * tNear;          // the same hit, in world space
+        vec3 lightPos = vec3(2.0 * cos(t), 1.5, 2.0 * sin(t));
+        vec3 lightDir = normalize(lightPos - hitWorld);      // from this pixel toward the light
+
+        // 4. Same lighting as your sphere
+        float diffuse = max(dot(normal, lightDir), 0.0);
+        color = vec4(diffuse * vec3(1.0, 0.5, 0.2), 1.0);
     } else {
-     color = vec4(rayDir * 0.5 + 0.5,1.0);
+        color = vec4(0.2, 0.3, 0.3, 1.0);       // MISS: same teal as the left side
     }
+
     imageStore(img, p + ivec2(400,0), color);   // show the direction as a color
 }
 )";
@@ -146,7 +168,7 @@ int main() {
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));  // slot 1: color
     glEnableVertexAttribArray(1);
-    
+
     //2. Screen side ->  a plain X11 window (travels over ssh -Y to XQuartz)
     Display* x = XOpenDisplay(NULL);
     if (!x) { std::cout << "No X display. Connect with: ssh -Y csil-gpu\n"; return -1; }
@@ -193,6 +215,7 @@ int main() {
 
         glUseProgram(prog);                          // GPU paints the frame
         glUniform1f(tLoc, t);
+        glUniformMatrix4fv(glGetUniformLocation(prog, "model"), 1, GL_FALSE, glm::value_ptr(model)); // added to have cube in raytracing
         glDispatchCompute(400 / 8, H / 8, 1); 
         glMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
         
