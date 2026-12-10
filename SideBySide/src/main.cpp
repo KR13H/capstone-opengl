@@ -85,7 +85,7 @@ void main() {
 
         // 4. Same lighting as your sphere
         float diffuse = max(dot(normal, lightDir), 0.0);
-        color = vec4(diffuse * vec3(1.0, 0.5, 0.2), 1.0);
+        color = vec4(diffuse * vec3(1.0, 0.5, 0.2), 1.0);exit
     } else {
         color = vec4(0.2, 0.3, 0.3, 1.0);       // MISS: same teal as the left side
     }
