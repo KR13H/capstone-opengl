@@ -2,3 +2,6 @@ build/
 .DS_Store
 hello-triangle/
 *.zip
+__pycache__/
+*.tmp
+GaussianViewer/bonsai

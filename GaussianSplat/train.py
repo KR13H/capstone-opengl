@@ -5,7 +5,7 @@ from PIL import Image
 
 PHOTO = sys.argv[1] if len(sys.argv) > 1 else "photo.jpg"
 W, H  = 150, 200     # train on a small copy of the photo
-N     = 2000         # how many blobs
+N     = 4000         # how many blobs
 STEPS = int(os.environ.get("STEPS", 2000))        # training rounds
 BATCH = 4096         # pixels checked per round (random ones, to go faster)
 
